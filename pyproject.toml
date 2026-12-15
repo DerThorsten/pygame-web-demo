@@ -31,4 +31,5 @@ pre-main = "pygame"
 title = "Package Python"
 canvas = "fit"  # the game's 960x540, scaled to the page
 background = "#eee6d0"
-css = "web/loading.css"  # the loading screen in the style of the game
+css = "web/loading.css"
+splash = "web/icon.svg"  # the icon of the page (the loading screen hides it)  # the loading screen in the style of the game

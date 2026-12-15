@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- the python of the game on a yellow tile -->
+  <rect x="2" y="2" width="60" height="60" fill="#f4be00" stroke="#161616" stroke-width="4"/>
+  <g fill="none" stroke-linecap="round">
+    <path id="body" d="M14 50 H38 A9 9 0 0 0 38 32 H26 A9 9 0 0 1 26 14 H46" stroke="#161616" stroke-width="16"/>
+    <path d="M14 50 H38 A9 9 0 0 0 38 32 H26 A9 9 0 0 1 26 14 H46" stroke="#1e50a0" stroke-width="10"/>
+    <path d="M14 50 H38 A9 9 0 0 0 38 32 H26 A9 9 0 0 1 26 14 H46" stroke="#d63026" stroke-width="10"
+          stroke-linecap="butt" stroke-dasharray="5 21" stroke-dashoffset="-12"/>
+  </g>
+  <circle cx="46" cy="14" r="3.5" fill="#faf7ee" stroke="#161616" stroke-width="1.5"/>
+  <circle cx="47" cy="14" r="1.5" fill="#161616"/>
+</svg>

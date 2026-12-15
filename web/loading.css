@@ -1,5 +1,6 @@
 /* the loading screen in the style of the game: the bar is the python, and it grows */
 #loading { gap: 16px; color: #161616; font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif; }
+#splash { display: none; }  /* only the icon of the page */
 #loading .title { font-size: clamp(24px, 6vw, 46px); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
 #loading .track { width: min(460px, 80%); height: 30px; margin: 4px 0 10px; background: #faf7ee;
                   border: 3px solid #161616; box-shadow: 6px 6px 0 #161616; }
