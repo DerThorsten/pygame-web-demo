@@ -134,7 +134,7 @@ background = make_background()
 about = make_about()
 boxes_sprites = {}
 # the pattern of the python: blue, with a yellow and a red band in turns
-COLORS = [BLUE if (i + 5) % 11 > 2 else (YELLOW, RED)[(i + 5) // 11 % 2] for i in range(600)]
+COLORS = [BLUE if (i + 5) % 11 > 2 else (YELLOW, RED)[(i + 5) // 11 % 2] for i in range(22)]
 
 
 class Game:
@@ -271,7 +271,7 @@ class Game:
         self.over = panel(480 * Z,big.get_linesize() + small.get_linesize() + 50 * Z, lines)
         for i, (pos, radius) in enumerate(self.body()):
             velocity = pygame.Vector2(random.uniform(40, 300), 0).rotate(random.uniform(0, 360))
-            self.burst(pos, velocity + (0, -120), radius, COLORS[i])
+            self.burst(pos, velocity + (0, -120), radius, COLORS[i % 22])
 
     # --- drawing ----------------------------------------------------------
     def body(self):
@@ -302,7 +302,7 @@ class Game:
             for fork in (-1, 1):
                 pygame.draw.line(scene, RED, tip * Z, (tip + direction * 6 + side * 5 * fork) * Z, 3 * Z)
         for i in range(len(body) - 1, -1, -1):  # the head last, it is on top
-            dot(COLORS[i], body[i][0], body[i][1])
+            dot(COLORS[i % 22], body[i][0], body[i][1])
         # eyes that look at the next meal, and blink
         to = min((gap(box["pos"], head) for box in self.boxes), key=pygame.Vector2.length)
         if to.length() > 1:
