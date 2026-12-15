@@ -267,8 +267,8 @@ class Game:
         self.dead = 0.001
         self.shake = 2.0
         # the news on a sheet of its own: over the game it would be hard to read
-        lines = [(big, "DEPENDENCY CYCLE DETECTED", INK), (small, f"{self.score} PACKAGES INSTALLED", RED)]
-        self.over = panel(700 * Z, big.get_linesize() + small.get_linesize() + 50 * Z, lines)
+        lines = [(big, "CYCLE DETECTED", INK), (small, f"{self.score} PACKAGES INSTALLED", RED)]
+        self.over = panel(480 * Z,big.get_linesize() + small.get_linesize() + 50 * Z, lines)
         for i, (pos, radius) in enumerate(self.body()):
             velocity = pygame.Vector2(random.uniform(40, 300), 0).rotate(random.uniform(0, 360))
             self.burst(pos, velocity + (0, -120), radius, COLORS[i])
