@@ -23,13 +23,18 @@ HERE = Path(__file__).parent
 LOGOS = HERE / "logos"  # one picture per package: <name>.png
 NAMES = sorted(path.stem for path in LOGOS.glob("*.png"))
 
+# The game is 960 x 540 units. In the browser the canvas is scaled up to the
+# page, so there a unit is two pixels: else a big page shows a blurred picture.
+Z = 2 if sys.platform == "emscripten" else 1
+
 pygame.init()
-screen = pygame.display.set_mode((WIDTH, HEIGHT))
+screen = pygame.display.set_mode((WIDTH * Z, HEIGHT * Z))
 pygame.display.set_caption("Package Python")
 clock = pygame.time.Clock()
-scene = pygame.Surface((WIDTH, HEIGHT))
-tiny, plain = pygame.font.Font(None, 20), pygame.font.Font(None, 26)  # for the many words of the about page
-small, digits, big, label = (pygame.font.Font(HERE / "LilitaOne-Regular.ttf", size) for size in (22, 32, 46, 48))
+scene = pygame.Surface((WIDTH * Z, HEIGHT * Z))
+tiny, plain = pygame.font.Font(None, 20 * Z), pygame.font.Font(None, 26 * Z)  # for the many words of the about page
+small, digits, big = (pygame.font.Font(HERE / "LilitaOne-Regular.ttf", size * Z) for size in (22, 32, 46))
+label = pygame.font.Font(HERE / "LilitaOne-Regular.ttf", 48)  # of the boxes: they are drawn big and scaled down
 circle = getattr(pygame.draw, "aacircle", pygame.draw.circle)  # smooth edges, if there
 
 
@@ -47,7 +52,7 @@ def make_background():
     pygame.draw.circle(surface, mix(PAPER, INK, 0.1), (1500, 560), 430, 6)
     for i in range(5):
         pygame.draw.line(surface, mix(PAPER, INK, 0.12), (1060 + 44 * i, 0), (1920, 860 - 44 * i), 6)
-    return pygame.transform.smoothscale(surface, (WIDTH, HEIGHT))
+    return pygame.transform.smoothscale(surface, (WIDTH * Z, HEIGHT * Z))
 
 
 def make_box(name):
@@ -65,7 +70,7 @@ def make_box(name):
     pygame.draw.rect(surface, INK, (9, 9, w, h), 9)
     surface.blit(logo, logo.get_rect(center=(9 + w // 2, 106)))
     surface.blit(text, text.get_rect(center=(9 + w // 2, 225)))
-    return pygame.transform.smoothscale(surface, (surface.get_width() // 3, surface.get_height() // 3))
+    return pygame.transform.smoothscale_by(surface, Z / 3)
 
 
 def wrap(pos):
@@ -80,11 +85,11 @@ def gap(a, b):
 def dot(color, pos, radius):
     """a circle; one that leaves the window at an edge comes in at the other one"""
     x, y = pos.x % WIDTH, pos.y % HEIGHT
-    circle(scene, color, (x, y), radius)
+    circle(scene, color, (x * Z, y * Z), radius * Z)
     if x < radius + 4 or x > WIDTH - radius - 4:
-        circle(scene, color, (x + (WIDTH if x < WIDTH / 2 else -WIDTH), y), radius)
+        circle(scene, color, ((x + (WIDTH if x < WIDTH / 2 else -WIDTH)) * Z, y * Z), radius * Z)
     if y < radius + 4 or y > HEIGHT - radius - 4:
-        circle(scene, color, (x, y + (HEIGHT if y < HEIGHT / 2 else -HEIGHT)), radius)
+        circle(scene, color, (x * Z, (y + (HEIGHT if y < HEIGHT / 2 else -HEIGHT)) * Z), radius * Z)
 
 
 def make_about():
@@ -106,20 +111,25 @@ def make_about():
     #         line = ""
     #     line += name + "   "
     # lines += [(tiny, line, INK), (tiny, "", INK), (small, "CLICK TO GO ON", RED)]
-    height = sum(font.get_linesize() for font, _, _ in lines) + 60
-    surface = pygame.Surface((860, height), pygame.SRCALPHA)
-    pygame.draw.rect(surface, INK, (10, 10, 850, height - 10))
-    pygame.draw.rect(surface, WHITE, (0, 0, 850, height - 10))
-    pygame.draw.rect(surface, INK, (0, 0, 850, height - 10), 3)
-    y = 25
+    height = sum(font.get_linesize() for font, _, _ in lines) + 60 * Z
+    return panel(850 * Z, height, lines)
+
+
+def panel(width, height, lines):
+    """a white sheet with a hard shadow and some centred lines: (font, text, color)"""
+    surface = pygame.Surface((width + 10 * Z, height + 10 * Z), pygame.SRCALPHA)
+    pygame.draw.rect(surface, INK, (10 * Z, 10 * Z, width, height))
+    pygame.draw.rect(surface, WHITE, (0, 0, width, height))
+    pygame.draw.rect(surface, INK, (0, 0, width, height), 3 * Z)
+    y = 25 * Z
     for font, text, color in lines:
         text = font.render(text, True, color)
-        surface.blit(text, text.get_rect(midtop=(425, y)))
+        surface.blit(text, text.get_rect(midtop=(width // 2, y)))
         y += font.get_linesize()
     return surface
 
 
-ABOUT = pygame.Rect(WIDTH - 136, 32, 116, 40)  # the button
+ABOUT = pygame.Rect((WIDTH - 136) * Z, 32 * Z, 116 * Z, 40 * Z)  # the button, in pixels
 background = make_background()
 about = make_about()
 boxes_sprites = {}
@@ -167,7 +177,7 @@ class Game:
             return self.autopilot()
         keys = pygame.key.get_pressed()
         key = (keys[pygame.K_RIGHT] or keys[pygame.K_d]) - (keys[pygame.K_LEFT] or keys[pygame.K_a])
-        mouse = pygame.Vector2(pygame.mouse.get_pos())
+        mouse = pygame.Vector2(pygame.mouse.get_pos()) / Z
         if key or self.use_keys or gap(mouse, self.head).length() < 30:
             return key
         return max(-1.0, min(1.0, self.turn_to(mouse) * 4))
@@ -256,6 +266,9 @@ class Game:
     def die(self):
         self.dead = 0.001
         self.shake = 2.0
+        # the news on a sheet of its own: over the game it would be hard to read
+        lines = [(big, "DEPENDENCY CYCLE DETECTED", INK), (small, f"{self.score} PACKAGES INSTALLED", RED)]
+        self.over = panel(700 * Z, big.get_linesize() + small.get_linesize() + 50 * Z, lines)
         for i, (pos, radius) in enumerate(self.body()):
             velocity = pygame.Vector2(random.uniform(40, 300), 0).rotate(random.uniform(0, 360))
             self.burst(pos, velocity + (0, -120), radius, COLORS[i])
@@ -285,9 +298,9 @@ class Game:
         tongue = max(0.0, math.sin(self.time * 2.6)) ** 12 * 22  # a flick now and then
         if tongue > 1:
             tip = head + direction * (18 + tongue)
-            pygame.draw.line(scene, RED, head, tip, 3)
+            pygame.draw.line(scene, RED, head * Z, tip * Z, 3 * Z)
             for fork in (-1, 1):
-                pygame.draw.line(scene, RED, tip, tip + direction * 6 + side * 5 * fork, 3)
+                pygame.draw.line(scene, RED, tip * Z, (tip + direction * 6 + side * 5 * fork) * Z, 3 * Z)
         for i in range(len(body) - 1, -1, -1):  # the head last, it is on top
             dot(COLORS[i], body[i][0], body[i][1])
         # eyes that look at the next meal, and blink
@@ -297,7 +310,7 @@ class Game:
         for eye in (-1, 1):
             pos = head + direction * 6 + side * 10.5 * eye
             if self.time % 3.7 < 0.12:
-                pygame.draw.line(scene, INK, pos - direction * 5, pos + direction * 5, 2)
+                pygame.draw.line(scene, INK, (pos - direction * 5) * Z, (pos + direction * 5) * Z, 2 * Z)
             else:
                 dot(INK, pos, 7.5)
                 dot(WHITE, pos, 6)
@@ -311,49 +324,47 @@ class Game:
             scale = 1 + 2.7 * t**3 + 1.7 * t**2  # pops in, a bit too far, and back
             wobble = math.sin(self.time * 2 + box["phase"])
             sprite = pygame.transform.rotozoom(sprite, 5 * wobble, max(0.01, scale))
-            scene.blit(sprite, sprite.get_rect(center=box["pos"] + (0, 4 * wobble)))
+            scene.blit(sprite, sprite.get_rect(center=(box["pos"] + (0, 4 * wobble)) * Z))
         if not self.dead:
             self.draw_python()
         for particle in self.particles:
-            size = particle["radius"] * particle["life"] / particle["full"]
+            size = particle["radius"] * particle["life"] / particle["full"] * Z
+            pos = particle["pos"] * Z
             if particle["square"]:
-                pygame.draw.rect(scene, particle["color"], (particle["pos"] - (size, size), (2 * size, 2 * size)))
+                pygame.draw.rect(scene, particle["color"], (pos - (size, size), (2 * size, 2 * size)))
             else:
-                (circle if size > 4 else pygame.draw.circle)(scene, particle["color"], particle["pos"], size)
+                (circle if size > 4 else pygame.draw.circle)(scene, particle["color"], pos, size)
         for text in self.texts:
             text["surface"].set_alpha(int(255 * min(1.0, 2.4 - 2 * text["age"])))
-            scene.blit(text["surface"], text["surface"].get_rect(center=text["pos"]))
+            scene.blit(text["surface"], text["surface"].get_rect(center=text["pos"] * Z))
 
         # the score: a red disc that jumps with every meal
-        circle(scene, INK, (60, 56), 34 + 8 * self.bump)
-        circle(scene, RED, (56, 52), 34 + 8 * self.bump)
+        circle(scene, INK, (60 * Z, 56 * Z), (34 + 8 * self.bump) * Z)
+        circle(scene, RED, (56 * Z, 52 * Z), (34 + 8 * self.bump) * Z)
         number = digits.render(str(self.score), True, WHITE)
-        scene.blit(number, number.get_rect(center=(56, 54)))
-        scene.blit(small.render("PACKAGES INSTALLED", True, INK), (106, 44))
+        scene.blit(number, number.get_rect(center=(56 * Z, 54 * Z)))
+        scene.blit(small.render("PACKAGES INSTALLED", True, INK), (106 * Z, 44 * Z))
+        center = pygame.Vector2(WIDTH // 2 + 5, HEIGHT // 2 + 5) * Z  # of the sheets (with their shadow)
         if self.dead:
-            self.message("DEPENDENCY CYCLE DETECTED", big, INK, HEIGHT // 2 - 20, self.dead * 3)
-            self.message(f"{self.score} PACKAGES INSTALLED", small, RED, HEIGHT // 2 + 26, self.dead * 3 - 1)
+            self.over.set_alpha(int(255 * min(1.0, self.dead * 3)))
+            scene.blit(self.over, self.over.get_rect(center=center))
         elif not self.playing:
-            pulse = 0.6 + 0.4 * math.sin(self.time * 3)
-            self.message("CLICK TO PLAY: THE PYTHON FOLLOWS YOUR MOUSE", small, INK, HEIGHT - 30, pulse)
+            text = small.render("CLICK TO PLAY: THE PYTHON FOLLOWS YOUR MOUSE", True, INK)
+            text.set_alpha(int(255 * (0.6 + 0.4 * math.sin(self.time * 3))))
+            scene.blit(text, text.get_rect(center=(WIDTH // 2 * Z, (HEIGHT - 30) * Z)))
         if self.show_fps:
-            scene.blit(small.render(f"{clock.get_fps():.0f} fps", True, INK), (WIDTH - 270, 44))
-        pygame.draw.rect(scene, INK, ABOUT.move(4, 4))
+            scene.blit(small.render(f"{clock.get_fps():.0f} fps", True, INK), ((WIDTH - 270) * Z, 44 * Z))
+        pygame.draw.rect(scene, INK, ABOUT.move(4 * Z, 4 * Z))
         pygame.draw.rect(scene, YELLOW, ABOUT)
-        pygame.draw.rect(scene, INK, ABOUT, 3)
+        pygame.draw.rect(scene, INK, ABOUT, 3 * Z)
         text = small.render("ABOUT", True, INK)
         scene.blit(text, text.get_rect(center=ABOUT.center))
         if self.about:
-            scene.blit(about, about.get_rect(center=(WIDTH // 2 + 5, HEIGHT // 2 + 5)))
+            scene.blit(about, about.get_rect(center=center))
 
-        shake = 0 if self.about else self.shake**2 * 5
+        shake = 0 if self.about else self.shake**2 * 5 * Z
         screen.blit(scene, (random.uniform(-shake, shake), random.uniform(-shake, shake)))
         pygame.display.flip()
-
-    def message(self, text, font, color, y, alpha):
-        surface = font.render(text, True, color)
-        surface.set_alpha(int(255 * max(0.0, min(1.0, alpha))))
-        scene.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
 
 
 game = Game()
