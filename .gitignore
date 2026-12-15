@@ -1,0 +1,4 @@
+.pixi/
+pixi.lock
+site/
+__pycache__/

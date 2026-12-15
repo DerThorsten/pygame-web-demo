@@ -1,0 +1,14 @@
+/* the loading screen in the style of the game: the bar is the python, and it grows */
+#loading { gap: 16px; color: #161616; font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif; }
+#loading .title { font-size: clamp(24px, 6vw, 46px); font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; }
+#loading .track { width: min(460px, 80%); height: 30px; margin: 4px 0 10px; background: #faf7ee;
+                  border: 3px solid #161616; box-shadow: 6px 6px 0 #161616; }
+/* blue, with a yellow and a red band in turns; the head is at the right end */
+#loading-bar { top: 0; height: 100%; min-width: 30px; box-sizing: border-box; border-right: 3px solid #161616;
+               transition: width 0.3s;
+               background: repeating-linear-gradient(90deg, #1e50a0 0 40px, #f4be00 40px 52px,
+                                                     #1e50a0 52px 92px, #d63026 92px 104px); }
+#loading-bar::after { content: ""; position: absolute; right: 5px; top: 50%; width: 10px; height: 10px;
+                      transform: translateY(-50%); border: 3px solid #161616; border-radius: 50%;
+                      background: radial-gradient(circle at 70% 50%, #161616 0 2.5px, #faf7ee 3px); }
+#loading-step { color: #161616; font: 700 13px system-ui, sans-serif; text-transform: uppercase; letter-spacing: 0.08em; }

@@ -1,0 +1,42 @@
+name: pages
+on:
+  push:
+    branches: [main]
+  # a pull request is built and tested, not published
+  pull_request:
+  # by hand too: a new pyjs-pack or pygame-ce needs no change here
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      # pyjs-pack solves the packages and downloads them, all from
+      # emscripten-forge: python (pyjs) and pygame-ce for the browser.
+      # Its options: [tool.pyjs-pack] in pyproject.toml
+      - run: pip install "pyjs-pack[test] >=0.2"
+      - run: pyjs-pack build
+      # the page in headless chromium: only a page whose game starts without
+      # errors is published
+      - run: playwright install --with-deps chromium
+      - run: pyjs-pack test
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
